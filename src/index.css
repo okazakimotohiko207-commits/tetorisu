@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: "Outfit", "Noto Sans JP", sans-serif;
+    --font-body: "Noto Sans JP", "Outfit", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    font-family: var(--font-body);
+    background-color: #111318;
+    color: #f1f3f5;
+  }
+
+  body {
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245, 158, 11, 0.06), transparent 60%),
+      linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+    background-size: 100% 100%, 48px 48px, 48px 48px;
+    background-position: top center, 0 0, 0 0;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth compositor-only animations */
+@keyframes shake-soft {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-2px, 1px, 0); }
+  50% { transform: translate3d(2px, -1px, 0); }
+  75% { transform: translate3d(-1px, 1px, 0); }
+}
+
+@keyframes shake-hard {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-4px, 3px, 0); }
+  40% { transform: translate3d(4px, -2px, 0); }
+  60% { transform: translate3d(-3px, 2px, 0); }
+  80% { transform: translate3d(2px, -2px, 0); }
+}
+
+@keyframes pop-callout {
+  0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.92); }
+  18% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.04); }
+  75% { opacity: 1; transform: translate3d(0, -10px, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -22px, 0) scale(0.98); }
+}
+
+.animate-shake-soft {
+  animation: shake-soft 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-shake-hard {
+  animation: shake-hard 210ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-callout {
+  animation: pop-callout 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-shake-soft,
+  .animate-shake-hard,
+  .animate-callout {
+    animation: none;
+  }
+}

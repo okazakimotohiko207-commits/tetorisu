@@ -1,0 +1,2774 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ブロックデュエル | オンライン対戦テトリス</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #111318;
+      --panel: #181b22;
+      --panel-hover: #1e222b;
+      --well: #0c0e12;
+      --border: rgba(255, 255, 255, 0.1);
+      --border-soft: rgba(255, 255, 255, 0.06);
+      --text: #f1f3f5;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --font-display: "Outfit", "Noto Sans JP", sans-serif;
+      --font-body: "Noto Sans JP", "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245, 158, 11, 0.06), transparent 60%),
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
+      background-position: top center, 0 0, 0 0;
+    }
+    .font-display { font-family: var(--font-display); }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* Top Bar (3-zone) */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      border-bottom: 1px solid var(--border-soft);
+      background: rgba(17, 19, 24, 0.88);
+      padding: 13px 24px;
+      backdrop-filter: blur(8px);
+    }
+    .brand {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
+      background: none;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    nav { display: flex; align-items: center; gap: 24px; }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 2px 0;
+      transition: color 0.15s;
+    }
+    .nav-btn:hover { color: #fff; }
+    .nav-btn.active {
+      color: #fff;
+      text-decoration: underline;
+      text-decoration-color: var(--accent);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 8px;
+    }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .icon-btn:hover { border-color: rgba(255,255,255,0.28); color: #fff; }
+    .mobile-settings-btn {
+      display: none;
+      background: none;
+      border: none;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #111318; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--panel);
+      color: #f1f5f9;
+      border-color: var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--panel-hover); border-color: rgba(255,255,255,0.24); }
+    .btn-ghost { background: transparent; color: #cbd5e1; }
+    .btn-ghost:hover:not(:disabled) { color: #fff; }
+    .btn-soft { background: rgba(255,255,255,0.08); color: #f8fafc; min-height: 42px; font-size: 12px; padding: 0 14px; }
+    .btn-soft:hover:not(:disabled) { background: rgba(255,255,255,0.14); }
+    .btn-ready-on {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 12px; }
+    .btn-amber-soft {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fcd34d;
+    }
+    .btn-amber-soft:hover:not(:disabled) { background: var(--accent); color: #111318; }
+
+    input[type="text"] {
+      width: 100%;
+      min-height: 42px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--well);
+      color: #fff;
+      padding: 0 14px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: rgba(245, 158, 11, 0.6); }
+    input[type="text"]::placeholder { color: #475569; }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: calc(100vh - 64px);
+    }
+
+    /* Lobby View */
+    .lobby {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 44px 24px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+    .lobby-hero {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 32px;
+      align-items: stretch;
+    }
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .dot-ok { background: var(--emerald); }
+    .dot-warn { background: var(--accent); }
+    .dot-off { background: var(--rose); }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4.2vw, 48px);
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: -0.02em;
+      color: #fff;
+      margin-top: 14px;
+    }
+    .hero-desc {
+      margin-top: 16px;
+      max-width: 560px;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .error-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      background: rgba(244, 63, 94, 0.12);
+      color: #fecdd3;
+      font-size: 13px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .profile-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .field-label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    .divider { height: 1px; background: var(--border-soft); }
+    .hint { font-size: 12px; line-height: 1.55; color: var(--dim); }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .section-head h2 { font-size: 16px; font-weight: 600; color: #fff; }
+    .room-list {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .room-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .room-row:last-child { border-bottom: none; }
+    .room-empty {
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      background: rgba(24, 27, 34, 0.5);
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .lobby-lower {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .rank-table {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .rank-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 13px;
+    }
+    .rank-row:last-child { border-bottom: none; }
+    .rank-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .rank-idx { width: 18px; color: var(--dim); font-size: 12px; }
+    .rank-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f1f5f9; }
+    .rank-score { color: var(--accent); font-weight: 700; flex-shrink: 0; }
+
+    /* Waiting Room */
+    .waiting {
+      width: 100%;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 36px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .waiting-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 18px;
+    }
+    .waiting-grid {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 24px;
+    }
+    .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .slot-card {
+      min-height: 160px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .slot-card.ready { border-color: rgba(16, 185, 129, 0.48); }
+    .slot-card.empty {
+      border-style: dashed;
+      background: rgba(24, 27, 34, 0.45);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+    }
+    .chat-box {
+      height: 340px;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .chat-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 12px;
+      font-weight: 500;
+      color: #cbd5e1;
+    }
+    .chat-msgs {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .chat-foot {
+      border-top: 1px solid var(--border-soft);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .quick-chip {
+      border: none;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.06);
+      color: #cbd5e1;
+      padding: 4px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .quick-chip:hover { background: rgba(255,255,255,0.14); color: #fff; }
+
+    /* Battle Arena */
+    .battle {
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 16px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .arena-bar {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 12px;
+      font-size: 12px;
+    }
+    .arena-main {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .player-cluster { display: flex; align-items: flex-start; gap: 14px; }
+    .side-col-left { width: 104px; display: flex; flex-direction: column; gap: 12px; }
+    .side-col-right { width: 96px; display: flex; flex-direction: column; gap: 8px; }
+    .mini-panel {
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: var(--panel);
+      padding: 10px;
+    }
+    .mini-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .stat-block { margin-bottom: 10px; }
+    .stat-block:last-child { margin-bottom: 0; }
+    .stat-k { font-size: 11px; color: var(--dim); }
+    .stat-v { font-size: 16px; font-weight: 600; color: #fff; }
+    .stat-v.amber { color: #fbbf24; }
+    .stat-sub-grid { border-top: 1px solid var(--border-soft); padding-top: 8px; margin-top: 4px; font-size: 11px; }
+    .stat-sub-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .b2b-text { font-size: 11px; font-weight: 600; color: #fcd34d; margin-top: 6px; }
+
+    .well-container { position: relative; display: flex; align-items: stretch; gap: 6px; }
+    .garbage-bar {
+      width: 8px;
+      border-radius: 999px;
+      background: var(--well);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+    }
+    .garbage-fill {
+      width: 100%;
+      background: var(--accent);
+      transition: height 0.15s;
+    }
+    .garbage-fill.danger { background: #f43f5e; }
+    .well-frame {
+      position: relative;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: var(--well);
+      padding: 4px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5);
+    }
+    .well-frame canvas { display: block; border-radius: 6px; }
+    .garbage-badge {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      border-radius: 4px;
+      background: rgba(225, 29, 72, 0.92);
+      color: #fff;
+      padding: 2px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+    .callout {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 28%;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(8px) scale(0.95);
+    }
+    .callout.animate {
+      animation: popCallout 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .callout-main {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+    .callout-sub {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #f8fafc;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+    }
+    .well-overlay {
+      position: absolute;
+      inset: 4px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.58);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .countdown-num {
+      font-family: var(--font-display);
+      font-size: 72px;
+      font-weight: 700;
+      color: #fbbf24;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.8);
+    }
+    .next-stack { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+    .opp-panel {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .opp-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .opp-well {
+      position: relative;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--well);
+      padding: 2px;
+    }
+    .opp-stats {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      border-top: 1px solid var(--border-soft);
+      padding-top: 10px;
+      text-align: center;
+      font-size: 11px;
+    }
+    .opp-callout {
+      position: absolute;
+      left: 0; right: 0; top: 26%;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fcd34d;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.9);
+      pointer-events: none;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 11px;
+      color: var(--dim);
+    }
+    .touch-pad {
+      display: none;
+      width: 100%;
+      max-width: 360px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .touch-btn {
+      min-height: 48px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: #f1f5f9;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .touch-btn:active { background: rgba(255,255,255,0.16); }
+    .touch-btn.drop {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+    .span2 { grid-column: span 2; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: var(--panel);
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .modal-wide { max-width: 560px; }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      border-radius: 8px;
+      background: var(--well);
+      padding: 16px;
+      text-align: center;
+      margin-top: 18px;
+    }
+    .key-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 12px;
+    }
+    .key-row:last-child { border-bottom: none; }
+    kbd {
+      font-family: var(--font-mono);
+      background: var(--well);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 11px;
+      color: #f1f5f9;
+      margin-left: 4px;
+    }
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .setting-item { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 12px; }
+    .setting-toggle { display: flex; align-items: center; justify-content: space-between; font-size: 12px; margin-bottom: 14px; cursor: pointer; }
+    .priv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .priv-btn {
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--well);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .priv-btn.active {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+    }
+
+    @keyframes shakeSoft {
+      0%,100%{transform:translate3d(0,0,0)}
+      25%{transform:translate3d(-2px,1px,0)}
+      50%{transform:translate3d(2px,-1px,0)}
+      75%{transform:translate3d(-1px,1px,0)}
+    }
+    @keyframes shakeHard {
+      0%,100%{transform:translate3d(0,0,0)}
+      20%{transform:translate3d(-4px,3px,0)}
+      40%{transform:translate3d(4px,-2px,0)}
+      60%{transform:translate3d(-3px,2px,0)}
+      80%{transform:translate3d(2px,-2px,0)}
+    }
+    @keyframes popCallout {
+      0% { opacity: 0; transform: translate3d(0,8px,0) scale(0.92); }
+      18% { opacity: 1; transform: translate3d(0,0,0) scale(1.04); }
+      75% { opacity: 1; transform: translate3d(0,-10px,0) scale(1); }
+      100% { opacity: 0; transform: translate3d(0,-22px,0) scale(0.98); }
+    }
+    .shake-soft { animation: shakeSoft 140ms cubic-bezier(0.16,1,0.3,1); }
+    .shake-hard { animation: shakeHard 210ms cubic-bezier(0.16,1,0.3,1); }
+
+    @media (max-width: 820px) {
+      .lobby-hero, .lobby-lower, .waiting-grid { grid-template-columns: 1fr; }
+      .slots { grid-template-columns: 1fr 1fr; }
+      .settings-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      header { padding: 11px 14px; }
+      nav { display: none; }
+      .mobile-settings-btn { display: inline-block; }
+      .lobby { padding: 26px 16px 40px; gap: 28px; }
+      .slots { grid-template-columns: 1fr; }
+      .side-col-left { width: 72px; }
+      .side-col-right { width: 68px; }
+      .mini-panel { padding: 7px; }
+      .stat-sub-grid { display: none; }
+      .legend { display: none; }
+      .touch-pad { display: grid; }
+      .arena-main { gap: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <script>
+    window.__INITIAL_ROOM_CODE__ = "<?= initialRoomCode ?>";
+    window.__APP_BASE_URL__ = "<?= appBaseUrl ?>";
+  </script>
+
+  <!-- 3-Zone Top Bar -->
+  <header>
+    <button type="button" class="brand" id="brandBtn">ブロックデュエル</button>
+    <nav>
+      <button type="button" class="nav-btn active" id="navLobby">対戦ロビー</button>
+      <button type="button" class="nav-btn" id="navSolo">ソロ練習</button>
+      <button type="button" class="nav-btn" id="navSettings">操作・設定</button>
+    </nav>
+    <div class="header-right">
+      <button type="button" class="mobile-settings-btn" id="mobileSettingsBtn">設定</button>
+      <button type="button" class="icon-btn" id="soundToggleBtn" aria-label="効果音の切り替え" title="効果音">♪</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== LOBBY VIEW ===== -->
+    <section id="lobbyView" class="lobby">
+      <div class="lobby-hero">
+        <div class="hero-left">
+          <div>
+            <div class="meta-row">
+              <span><span class="status-dot dot-warn" id="statusDot"></span><span id="statusText">接続しています…</span></span>
+              <span>·</span>
+              <span class="mono" id="onlineCountText">オンライン 0人</span>
+              <span>·</span>
+              <span class="mono" id="queueCountText">待機中 0人</span>
+            </div>
+            <h1 class="hero-title">瞬間の判断で競う、<br>オンライン対戦テトリス。</h1>
+            <p class="hero-desc">
+              同じミノ順の7種バッグとSRS回転、T-SpinやBack-to-Backの火力計算に対応。
+              クイックマッチですぐに対戦するか、ルームコードを発行してフレンドと遊べます。
+            </p>
+          </div>
+
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary" id="quickMatchBtn">クイックマッチで対戦 →</button>
+            <button type="button" class="btn btn-secondary" id="openCreateRoomBtn">＋ ルームを作成</button>
+            <button type="button" class="btn btn-ghost" id="startSoloBtn">▶ ソロ練習</button>
+          </div>
+
+          <div id="lobbyError" class="error-banner hidden">
+            <span id="lobbyErrorText"></span>
+            <button type="button" class="btn-ghost" id="lobbyErrorClose" style="font-size:12px;cursor:pointer;border:none;background:none;color:#fda4af;">閉じる</button>
+          </div>
+        </div>
+
+        <div class="panel profile-panel">
+          <form id="nameForm">
+            <label class="field-label" for="playerNameInput">表示名</label>
+            <div class="input-row">
+              <input id="playerNameInput" type="text" maxlength="16" placeholder="ニックネームを入力" />
+              <button type="submit" class="btn btn-soft" id="saveNameBtn">変更</button>
+            </div>
+          </form>
+
+          <div class="divider"></div>
+
+          <form id="joinCodeForm">
+            <label class="field-label" for="roomCodeInput">ルームコードで参加</label>
+            <div class="input-row">
+              <input id="roomCodeInput" class="mono" type="text" maxlength="5" placeholder="例: AB3K7" style="text-transform:uppercase;letter-spacing:0.12em;" />
+              <button type="submit" class="btn btn-soft" id="joinCodeBtn">参加する</button>
+            </div>
+          </form>
+
+          <p class="hint">同じルームコードを持つリンクを共有すると、フレンドがそのまま入室できます。（GAS版は自動ポーリングで同期します）</p>
+        </div>
+      </div>
+
+      <div class="lobby-lower">
+        <div>
+          <div class="section-head">
+            <h2>公開ルーム一覧 <span class="mono" id="roomCountBadge" style="font-size:12px;color:var(--muted);font-weight:500;margin-left:6px;">0件</span></h2>
+            <span style="font-size:12px;color:var(--dim);">クリックして参加</span>
+          </div>
+          <div id="publicRoomsContainer">
+            <div class="room-empty">現在待機中の公開ルームはありません<br>ルームを作成して相手を待つか、クイックマッチをお試しください</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-head">
+            <h2>ソロ ランキング TOP10</h2>
+            <button type="button" id="refreshRankBtn" style="background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;">更新</button>
+          </div>
+          <div id="rankingContainer" class="rank-table">
+            <div style="padding:24px;text-align:center;color:var(--dim);font-size:12px;">読み込み中…</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== WAITING ROOM VIEW ===== -->
+    <section id="waitingView" class="waiting hidden">
+      <div class="waiting-head">
+        <div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">
+            <span id="wrPrivacy">公開ルーム</span> · <span class="mono" id="wrCount">1/2人</span>
+          </div>
+          <h1 class="font-display" id="wrName" style="font-size:26px;font-weight:700;color:#fff;">ルーム</h1>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <button type="button" class="btn btn-secondary btn-sm" id="copyCodeBtn">
+            <span style="color:var(--muted);">コード</span>
+            <span class="mono" id="wrCode" style="font-size:14px;font-weight:700;letter-spacing:0.12em;color:#fbbf24;">-----</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="copyLinkBtn">招待リンクをコピー</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="wrLeaveBtn">退室</button>
+        </div>
+      </div>
+
+      <div class="waiting-grid">
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="slots" id="wrSlots"></div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-soft" id="wrReadyBtn" style="flex:1;min-height:46px;font-size:14px;">準備OKにする</button>
+            <button type="button" class="btn btn-primary hidden" id="wrStartBtn" style="flex:1;min-height:46px;">対戦を開始する</button>
+          </div>
+          <p class="hint">両プレイヤーが「準備OK」にすると自動でカウントダウンが始まります。ホストは相手が入室していればいつでも開始できます。</p>
+        </div>
+
+        <div class="chat-box">
+          <div class="chat-head">ルームチャット</div>
+          <div class="chat-msgs" id="chatMsgs"></div>
+          <div class="chat-foot">
+            <div class="quick-chips">
+              <button type="button" class="quick-chip" data-qm="よろしく！">よろしく！</button>
+              <button type="button" class="quick-chip" data-qm="準備OKです">準備OKです</button>
+              <button type="button" class="quick-chip" data-qm="もう一回いこう！">もう一回いこう！</button>
+              <button type="button" class="quick-chip" data-qm="いい試合でした">いい試合でした</button>
+            </div>
+            <form id="chatForm" style="display:flex;gap:8px;">
+              <input id="chatInput" type="text" maxlength="140" placeholder="メッセージを入力…" style="min-height:38px;font-size:12px;" />
+              <button type="submit" class="btn btn-primary btn-sm" style="min-height:38px;">送信</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== BATTLE / SOLO VIEW ===== -->
+    <section id="battleView" class="battle hidden">
+      <div class="arena-bar">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <span id="arenaTitle" style="font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">ソロ練習</span>
+          <span style="color:#475569;">·</span>
+          <span class="mono" id="arenaMeta" style="color:var(--muted);">ベスト 0</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <button type="button" class="btn btn-secondary btn-sm" id="arenaPauseBtn" style="min-height:34px;">一時停止</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="arenaLeaveBtn" style="min-height:34px;">ロビーへ</button>
+        </div>
+      </div>
+
+      <div class="arena-main">
+        <!-- Player Cluster -->
+        <div class="player-cluster" id="playerCluster">
+          <div class="side-col-left">
+            <div class="mini-panel">
+              <div class="mini-label"><span>ホールド</span><span style="font-size:10px;color:var(--dim);">C</span></div>
+              <div style="display:flex;justify-content:center;"><canvas id="holdCanvas" width="76" height="44"></canvas></div>
+            </div>
+            <div class="mini-panel">
+              <div class="stat-block">
+                <div class="stat-k">スコア</div>
+                <div class="stat-v mono" id="statScore">0</div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-k">ライン</div>
+                <div class="stat-v mono" id="statLines">0</div>
+              </div>
+              <div class="stat-block">
+                <div class="stat-k" id="statThirdLabel">レベル</div>
+                <div class="stat-v amber mono" id="statThirdVal">1</div>
+              </div>
+              <div class="stat-sub-grid">
+                <div class="stat-sub-row"><span style="color:var(--dim);">PPS</span><span class="mono" id="statPps">0.00</span></div>
+                <div class="stat-sub-row" id="apmRow"><span style="color:var(--dim);">APM</span><span class="mono" id="statApm">0.0</span></div>
+              </div>
+              <div class="b2b-text hidden" id="b2bFlag">B2B 継続中</div>
+            </div>
+          </div>
+
+          <div class="well-container">
+            <div class="garbage-bar hidden" id="garbageBar"><div class="garbage-fill" id="garbageFill" style="height:0%;"></div></div>
+            <div class="well-frame">
+              <canvas id="boardCanvas" width="280" height="560"></canvas>
+              <div class="garbage-badge mono hidden" id="garbageBadge">+0</div>
+              <div class="callout" id="callout"><span class="callout-main" id="calloutMain"></span><span class="callout-sub mono" id="calloutSub"></span></div>
+
+              <div class="well-overlay hidden" id="countdownOverlay">
+                <span class="countdown-num" id="countdownNum">3</span>
+                <span style="font-size:12px;color:#e2e8f0;">開始までお待ちください</span>
+              </div>
+
+              <div class="well-overlay hidden" id="pauseOverlay">
+                <span class="font-display" style="font-size:24px;font-weight:700;color:#fff;">一時停止中</span>
+                <button type="button" class="btn btn-primary" id="resumeBtn">再開する</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="side-col-right">
+            <div class="mini-panel">
+              <div class="mini-label"><span>ネクスト</span></div>
+              <div class="next-stack" id="nextStack"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Opponent Board (Online Only) -->
+        <div class="opp-panel hidden" id="oppPanel">
+          <div class="opp-head">
+            <div style="min-width:0;">
+              <div style="font-size:10px;color:var(--muted);">対戦相手</div>
+              <div id="oppName" style="font-size:14px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">相手</div>
+            </div>
+            <span id="oppConn" class="hidden" style="font-size:10px;color:var(--rose);font-weight:600;">再接続待ち</span>
+          </div>
+          <div class="opp-well">
+            <canvas id="oppCanvas" width="190" height="380"></canvas>
+            <div class="garbage-badge mono hidden" id="oppGarbageBadge" style="font-size:10px;padding:1px 5px;background:rgba(217,119,6,0.92);">+0</div>
+            <div class="opp-callout hidden" id="oppCallout"></div>
+          </div>
+          <div class="opp-stats">
+            <div><div style="font-size:10px;color:var(--dim);">ライン</div><div class="mono" id="oppLines" style="font-weight:600;">0</div></div>
+            <div><div style="font-size:10px;color:var(--dim);">送信</div><div class="mono" id="oppSent" style="font-weight:600;color:#fbbf24;">0</div></div>
+            <div><div style="font-size:10px;color:var(--dim);">勝数</div><div class="mono" id="oppWins" style="font-weight:600;">0</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Touch Pad -->
+      <div class="touch-pad" id="touchPad">
+        <button type="button" class="touch-btn" data-act="hold">HOLD</button>
+        <button type="button" class="touch-btn" data-act="ccw">↺</button>
+        <button type="button" class="touch-btn drop" data-act="hard">DROP</button>
+        <button type="button" class="touch-btn" data-act="cw">↻</button>
+        <button type="button" class="touch-btn" data-act="down">↓</button>
+        <button type="button" class="touch-btn span2" data-act="left">←</button>
+        <div></div>
+        <button type="button" class="touch-btn span2" data-act="right">→</button>
+      </div>
+
+      <div class="legend">
+        <span>← → 移動</span><span>·</span>
+        <span>↑ / X 右回転</span><span>·</span>
+        <span>Z 左回転</span><span>·</span>
+        <span>C / Shift ホールド</span><span>·</span>
+        <span>Space ハードドロップ</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Create Room Modal -->
+  <div id="createModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3 style="font-size:18px;font-weight:600;color:#fff;">ルームを作成</h3>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px;">公開ルームは一覧に表示され、プライベートはコードを知っている人のみ参加できます。</p>
+      <form id="createRoomForm" style="margin-top:18px;display:flex;flex-direction:column;gap:16px;">
+        <div>
+          <label class="field-label" for="newRoomNameInput">ルーム名</label>
+          <input id="newRoomNameInput" type="text" maxlength="24" />
+        </div>
+        <div class="priv-grid">
+          <button type="button" class="priv-btn active" id="privPublicBtn">公開ルーム</button>
+          <button type="button" class="priv-btn" id="privPrivateBtn">プライベート</button>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;padding-top:4px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="cancelCreateBtn">キャンセル</button>
+          <button type="submit" class="btn btn-primary btn-sm">作成して入室</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Result Modal -->
+  <div id="resultModal" class="modal-backdrop hidden">
+    <div class="modal" style="text-align:center;">
+      <p id="resSub" style="font-size:12px;color:var(--muted);">対戦終了</p>
+      <h2 id="resTitle" class="font-display" style="font-size:32px;font-weight:700;margin-top:6px;">ゲームオーバー</h2>
+      <div class="result-grid">
+        <div><div style="font-size:11px;color:var(--dim);">ライン</div><div class="mono" id="resLines" style="font-size:18px;font-weight:600;">0</div></div>
+        <div><div style="font-size:11px;color:var(--dim);" id="resMidLabel">テトリス</div><div class="mono" id="resMidVal" style="font-size:18px;font-weight:600;color:#fbbf24;">0</div></div>
+        <div><div style="font-size:11px;color:var(--dim);">最大コンボ</div><div class="mono" id="resCombo" style="font-size:18px;font-weight:600;">0</div></div>
+      </div>
+
+      <div id="resMatchLine" class="hidden" style="margin-top:12px;padding:10px 14px;border-radius:8px;border:1px solid var(--border-soft);display:flex;justify-content:space-between;font-size:12px;color:#cbd5e1;">
+        <span id="resVersus"></span>
+        <span class="mono" id="resPps"></span>
+      </div>
+
+      <div id="soloRankBox" class="hidden" style="margin-top:14px;">
+        <div class="input-row">
+          <input id="rankNameInput" type="text" maxlength="12" placeholder="ランキング登録名" style="min-height:38px;font-size:13px;" />
+          <button type="button" class="btn btn-primary btn-sm" id="rankSaveBtn" style="min-height:38px;">登録</button>
+        </div>
+        <div id="rankSaveMsg" style="font-size:12px;color:var(--muted);margin-top:6px;min-height:16px;"></div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:20px;">
+        <button type="button" class="btn btn-secondary" id="resLobbyBtn" style="flex:1;">ロビーへ戻る</button>
+        <button type="button" class="btn btn-primary" id="resRetryBtn" style="flex:1;">もう一度プレイ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls & Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <h2 style="font-size:18px;font-weight:600;color:#fff;">操作方法・設定</h2>
+        <button type="button" id="closeSettingsX" style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;">×</button>
+      </div>
+      <div class="settings-grid">
+        <div>
+          <div class="field-label">キーボード操作</div>
+          <div class="key-row"><span>左右移動</span><span><kbd>←</kbd><kbd>→</kbd></span></div>
+          <div class="key-row"><span>ソフトドロップ</span><span><kbd>↓</kbd></span></div>
+          <div class="key-row"><span>ハードドロップ</span><span><kbd>Space</kbd></span></div>
+          <div class="key-row"><span>右回転（時計回り）</span><span><kbd>↑</kbd><kbd>X</kbd></span></div>
+          <div class="key-row"><span>左回転（反時計回り）</span><span><kbd>Z</kbd></span></div>
+          <div class="key-row"><span>180°回転</span><span><kbd>A</kbd></span></div>
+          <div class="key-row"><span>ホールド</span><span><kbd>C</kbd><kbd>Shift</kbd></span></div>
+          <div class="key-row"><span>一時停止（ソロのみ）</span><span><kbd>P</kbd><kbd>Esc</kbd></span></div>
+        </div>
+        <div>
+          <div class="field-label">プレイ設定</div>
+          <label class="setting-toggle"><span>ゴーストピース表示</span><input type="checkbox" id="optGhost" checked /></label>
+          <label class="setting-toggle"><span>効果音</span><input type="checkbox" id="optSound" checked /></label>
+          <div class="setting-item">
+            <div style="display:flex;justify-content:space-between;"><span>音量</span><span class="mono" id="optVolText">55%</span></div>
+            <input type="range" id="optVol" min="0" max="100" value="55" style="accent-color:#f59e0b;" />
+          </div>
+          <div class="setting-item">
+            <div style="display:flex;justify-content:space-between;"><span>横移動ディレイ (DAS)</span><span class="mono" id="optDasText">135ms</span></div>
+            <input type="range" id="optDas" min="80" max="250" step="5" value="135" style="accent-color:#f59e0b;" />
+          </div>
+          <div class="setting-item">
+            <div style="display:flex;justify-content:space-between;"><span>横移動速度 (ARR)</span><span class="mono" id="optArrText">30ms</span></div>
+            <input type="range" id="optArr" min="10" max="80" step="5" value="30" style="accent-color:#f59e0b;" />
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;border-top:1px solid var(--border-soft);padding-top:16px;margin-top:16px;">
+        <button type="button" class="btn btn-primary btn-sm" id="closeSettingsBtn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var BOARD_COLS = 10;
+      var VISIBLE_ROWS = 20;
+      var BUFFER_ROWS = 4;
+      var TOTAL_ROWS = VISIBLE_ROWS + BUFFER_ROWS;
+      var LOCK_DELAY_MS = 500;
+      var MAX_LOCK_RESETS = 15;
+      var MAX_GARBAGE_PER_DROP = 8;
+      var HAS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+
+      var TETROMINO_TYPES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+      var PIECE_COLORS = {
+        I: { fill: '#22B8CF', light: '#66D9E8', dark: '#0C8599', glow: 'rgba(34,184,207,0.25)' },
+        O: { fill: '#FCC419', light: '#FFE066', dark: '#E67700', glow: 'rgba(252,196,25,0.25)' },
+        T: { fill: '#9775FA', light: '#C0A9FF', dark: '#6741D9', glow: 'rgba(151,117,250,0.28)' },
+        S: { fill: '#40C057', light: '#8CE99A', dark: '#2B8A3E', glow: 'rgba(64,192,87,0.25)' },
+        Z: { fill: '#FA5252', light: '#FFA8A8', dark: '#C92A2A', glow: 'rgba(250,82,82,0.25)' },
+        J: { fill: '#4C6EF5', light: '#91A7FF', dark: '#364FC7', glow: 'rgba(76,110,245,0.25)' },
+        L: { fill: '#FD7E14', light: '#FFC078', dark: '#D9480F', glow: 'rgba(253,126,20,0.25)' },
+        G: { fill: '#64748B', light: '#94A3B8', dark: '#334155', glow: 'rgba(100,116,139,0.2)' }
+      };
+
+      var PIECE_SHAPES = {
+        I: [
+          [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+          [[0,0,1,0],[0,0,1,0],[0,0,1,0],[0,0,1,0]],
+          [[0,0,0,0],[0,0,0,0],[1,1,1,1],[0,0,0,0]],
+          [[0,1,0,0],[0,1,0,0],[0,1,0,0],[0,1,0,0]]
+        ],
+        O: [
+          [[0,1,1,0],[0,1,1,0],[0,0,0,0]],
+          [[0,1,1,0],[0,1,1,0],[0,0,0,0]],
+          [[0,1,1,0],[0,1,1,0],[0,0,0,0]],
+          [[0,1,1,0],[0,1,1,0],[0,0,0,0]]
+        ],
+        T: [
+          [[0,1,0],[1,1,1],[0,0,0]],
+          [[0,1,0],[0,1,1],[0,1,0]],
+          [[0,0,0],[1,1,1],[0,1,0]],
+          [[0,1,0],[1,1,0],[0,1,0]]
+        ],
+        S: [
+          [[0,1,1],[1,1,0],[0,0,0]],
+          [[0,1,0],[0,1,1],[0,0,1]],
+          [[0,0,0],[0,1,1],[1,1,0]],
+          [[1,0,0],[1,1,0],[0,1,0]]
+        ],
+        Z: [
+          [[1,1,0],[0,1,1],[0,0,0]],
+          [[0,0,1],[0,1,1],[0,1,0]],
+          [[0,0,0],[1,1,0],[0,1,1]],
+          [[0,1,0],[1,1,0],[1,0,0]]
+        ],
+        J: [
+          [[1,0,0],[1,1,1],[0,0,0]],
+          [[0,1,1],[0,1,0],[0,1,0]],
+          [[0,0,0],[1,1,1],[0,0,1]],
+          [[0,1,0],[0,1,0],[1,1,0]]
+        ],
+        L: [
+          [[0,0,1],[1,1,1],[0,0,0]],
+          [[0,1,0],[0,1,0],[0,1,1]],
+          [[0,0,0],[1,1,1],[1,0,0]],
+          [[1,1,0],[0,1,0],[0,1,0]]
+        ]
+      };
+
+      var JLSTZ_KICKS = {
+        '0>1': [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
+        '1>0': [[0,0],[1,0],[1,1],[0,-2],[1,-2]],
+        '1>2': [[0,0],[1,0],[1,1],[0,-2],[1,-2]],
+        '2>1': [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
+        '2>3': [[0,0],[1,0],[1,-1],[0,2],[1,2]],
+        '3>2': [[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],
+        '3>0': [[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],
+        '0>3': [[0,0],[1,0],[1,-1],[0,2],[1,2]]
+      };
+      var I_KICKS = {
+        '0>1': [[0,0],[-2,0],[1,0],[-2,1],[1,-2]],
+        '1>0': [[0,0],[2,0],[-1,0],[2,-1],[-1,2]],
+        '1>2': [[0,0],[-1,0],[2,0],[-1,-2],[2,1]],
+        '2>1': [[0,0],[1,0],[-2,0],[1,2],[-2,-1]],
+        '2>3': [[0,0],[2,0],[-1,0],[2,-1],[-1,2]],
+        '3>2': [[0,0],[-2,0],[1,0],[-2,1],[1,-2]],
+        '3>0': [[0,0],[1,0],[-2,0],[1,2],[-2,-1]],
+        '0>3': [[0,0],[-1,0],[2,0],[-1,-2],[2,1]]
+      };
+      var FLIP_180_KICKS = [[0,0],[0,-1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1]];
+      var COMBO_ATTACK_TABLE = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5];
+      var CALLOUT_COLORS = {
+        amber: '#fcd34d',
+        teal: '#67e8f9',
+        violet: '#c4b5fd',
+        rose: '#fda4af',
+        emerald: '#6ee7b7'
+      };
+
+      /* ===== Local Storage ===== */
+      function lsGet(k, fb) { try { return localStorage.getItem(k) || fb; } catch (e) { return fb; } }
+      function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+      var clientId = lsGet('bd_client_id', '');
+      if (clientId.length < 6) {
+        clientId = 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+        lsSet('bd_client_id', clientId);
+      }
+      var playerName = lsGet('bd_player_name', 'プレイヤー' + Math.floor(Math.random() * 900 + 100));
+      var soloHighScore = Number(lsGet('bd_solo_hi', '0')) || 0;
+      var settings = { das: 135, arr: 30, sdf: 32, showGhost: true, soundEnabled: true, volume: 0.55 };
+      try {
+        var savedSet = JSON.parse(lsGet('bd_settings', '{}'));
+        if (typeof savedSet.das === 'number') settings.das = savedSet.das;
+        if (typeof savedSet.arr === 'number') settings.arr = savedSet.arr;
+        if (typeof savedSet.showGhost === 'boolean') settings.showGhost = savedSet.showGhost;
+        if (typeof savedSet.soundEnabled === 'boolean') settings.soundEnabled = savedSet.soundEnabled;
+        if (typeof savedSet.volume === 'number') settings.volume = savedSet.volume;
+      } catch (e) {}
+
+      /* ===== Sound Engine ===== */
+      var audioCtx = null;
+      function playTone(freq, endFreq, dur, type, gainScale, delay) {
+        if (!settings.soundEnabled || settings.volume <= 0) return;
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
+        var now = audioCtx.currentTime + (delay || 0);
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = type || 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+        var peak = Math.max(0.001, settings.volume * (gainScale || 0.25));
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+      var sfx = {
+        move: function () { playTone(260, 240, 0.035, 'triangle', 0.11); },
+        rotate: function () { playTone(420, 560, 0.055, 'sine', 0.16); },
+        hold: function () { playTone(340, 480, 0.07, 'triangle', 0.15); },
+        softDrop: function () { playTone(180, 140, 0.03, 'triangle', 0.09); },
+        hardDrop: function () { playTone(190, 68, 0.1, 'triangle', 0.34); playTone(320, 110, 0.05, 'sine', 0.16); },
+        lock: function () { playTone(150, 100, 0.055, 'triangle', 0.14); },
+        clear: function (lines, combo) {
+          var b = Math.pow(1.06, Math.min(combo, 10));
+          if (lines >= 4) {
+            playTone(523.25 * b, 523.25 * b, 0.18, 'triangle', 0.25, 0);
+            playTone(659.25 * b, 659.25 * b, 0.2, 'triangle', 0.23, 0.045);
+            playTone(783.99 * b, 783.99 * b, 0.24, 'triangle', 0.24, 0.09);
+            playTone(1046.5 * b, 1046.5 * b, 0.32, 'sine', 0.24, 0.14);
+          } else if (lines === 3) {
+            playTone(440 * b, 440 * b, 0.14, 'triangle', 0.22, 0);
+            playTone(554.37 * b, 554.37 * b, 0.16, 'triangle', 0.2, 0.05);
+            playTone(659.25 * b, 659.25 * b, 0.2, 'sine', 0.2, 0.1);
+          } else if (lines === 2) {
+            playTone(392 * b, 392 * b, 0.12, 'triangle', 0.2, 0);
+            playTone(523.25 * b, 523.25 * b, 0.16, 'sine', 0.2, 0.05);
+          } else {
+            playTone(350 * b, 460 * b, 0.11, 'sine', 0.18, 0);
+          }
+        },
+        tSpin: function () { playTone(587.33, 880, 0.16, 'sine', 0.24, 0); playTone(880, 1174.66, 0.22, 'triangle', 0.22, 0.06); },
+        garbageIn: function () { playTone(165, 92, 0.16, 'sawtooth', 0.16, 0); playTone(125, 70, 0.18, 'triangle', 0.2, 0.04); },
+        countdown: function (go) {
+          if (go) { playTone(880, 1046.5, 0.24, 'triangle', 0.26, 0); playTone(587.33, 587.33, 0.18, 'sine', 0.18, 0); }
+          else playTone(440, 440, 0.1, 'triangle', 0.2, 0);
+        },
+        victory: function () {
+          [523.25, 659.25, 783.99, 1046.5].forEach(function (n, idx) {
+            playTone(n, n, 0.26, 'triangle', 0.22, idx * 0.09);
+          });
+        },
+        defeat: function () {
+          playTone(329.63, 293.66, 0.24, 'triangle', 0.2, 0);
+          playTone(261.63, 196.0, 0.36, 'triangle', 0.2, 0.14);
+        }
+      };
+
+      /* ===== DOM Refs ===== */
+      function $(id) { return document.getElementById(id); }
+      var lobbyView = $('lobbyView');
+      var waitingView = $('waitingView');
+      var battleView = $('battleView');
+      var boardCanvas = $('boardCanvas');
+      var boardCtx = boardCanvas.getContext('2d');
+      var oppCanvas = $('oppCanvas');
+      var oppCtx = oppCanvas.getContext('2d');
+      var holdCanvas = $('holdCanvas');
+      var nextStackEl = $('nextStack');
+      var nextCanvases = [];
+      for (var ni = 0; ni < 5; ni++) {
+        var nc = document.createElement('canvas');
+        nc.width = 72;
+        nc.height = 42;
+        nextStackEl.appendChild(nc);
+        nextCanvases.push(nc);
+      }
+
+      /* ===== App State ===== */
+      var currentView = 'lobby'; // lobby | waiting | online | solo
+      var currentRoom = null;
+      var queued = false;
+      var activeMatchId = null;
+      var lastStartedMatchId = null;
+      var lastCountdownVal = null;
+      var outgoingAttacks = [];
+      var toppedOutSent = false;
+      var isPrivateCreate = false;
+      var pollTimer = null;
+      var pollBusy = false;
+      var soloScoreSaved = false;
+      var mainW = 280, mainH = 560, oppW = 190, oppH = 380;
+
+      /* ===== Tetris Core ===== */
+      function createEmptyBoard() {
+        var b = [];
+        for (var r = 0; r < TOTAL_ROWS; r++) {
+          var row = [];
+          for (var c = 0; c < BOARD_COLS; c++) row.push(null);
+          b.push(row);
+        }
+        return b;
+      }
+      function createEmptyStats() {
+        return { score: 0, lines: 0, linesSent: 0, piecesPlaced: 0, maxCombo: 0, tetrises: 0, tSpins: 0, level: 1, apm: 0, pps: 0 };
+      }
+      function createSeededRng(seed) {
+        var state = seed >>> 0;
+        return function () {
+          state = (state + 0x6d2b79f5) >>> 0;
+          var t = Math.imul(state ^ (state >>> 15), 1 | state);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function generateBag(rng) {
+        var bag = TETROMINO_TYPES.slice();
+        for (var i = bag.length - 1; i > 0; i--) {
+          var j = Math.floor(rng() * (i + 1));
+          var tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp;
+        }
+        return bag;
+      }
+      function getPieceBlocks(p) {
+        var sh = PIECE_SHAPES[p.type][p.rotation];
+        var out = [];
+        for (var r = 0; r < sh.length; r++) {
+          for (var c = 0; c < sh[r].length; c++) {
+            if (sh[r][c]) out.push([p.x + c, p.y + r]);
+          }
+        }
+        return out;
+      }
+      function isValidPos(b, p) {
+        var sh = PIECE_SHAPES[p.type][p.rotation];
+        for (var r = 0; r < sh.length; r++) {
+          for (var c = 0; c < sh[r].length; c++) {
+            if (!sh[r][c]) continue;
+            var bx = p.x + c, by = p.y + r;
+            if (bx < 0 || bx >= BOARD_COLS || by >= TOTAL_ROWS) return false;
+            if (by >= 0 && b[by][bx] !== null) return false;
+          }
+        }
+        return true;
+      }
+      function getGhostY(b, p) {
+        var gy = p.y;
+        while (isValidPos(b, { type: p.type, x: p.x, y: gy + 1, rotation: p.rotation })) gy++;
+        return gy;
+      }
+      function serializeVisibleBoard(b) {
+        var s = '';
+        for (var r = BUFFER_ROWS; r < TOTAL_ROWS; r++) {
+          for (var c = 0; c < BOARD_COLS; c++) s += b[r][c] || '.';
+        }
+        return s;
+      }
+      function deserializeVisibleBoard(encoded) {
+        var b = [];
+        for (var r = 0; r < VISIBLE_ROWS; r++) {
+          var row = [];
+          for (var c = 0; c < BOARD_COLS; c++) {
+            var ch = encoded && encoded.charAt(r * BOARD_COLS + c);
+            if (ch && ch !== '.' && PIECE_COLORS[ch]) row.push(ch);
+            else row.push(null);
+          }
+          b.push(row);
+        }
+        return b;
+      }
+      function getGravityMs(lv) {
+        var cl = Math.max(1, Math.min(15, lv));
+        return Math.max(55, Math.round(Math.pow(0.8 - (cl - 1) * 0.007, cl - 1) * 1000));
+      }
+
+      /* ===== Game Engine State ===== */
+      var g = {
+        board: createEmptyBoard(),
+        active: null,
+        hold: null,
+        holdUsed: false,
+        queue: [],
+        rng: createSeededRng(Date.now()),
+        stats: createEmptyStats(),
+        combo: 0,
+        b2b: false,
+        garbageQueue: [],
+        lastRotate: false,
+        lastKick: 0,
+        playing: false,
+        paused: false,
+        gameOver: false,
+        startedAt: 0,
+        lastGravityAt: 0,
+        lockTimer: null,
+        lockResets: 0,
+        flashRows: [],
+        flashTs: 0,
+        lastCallout: null,
+        calloutTimer: null
+      };
+
+      function refillQueue() {
+        while (g.queue.length < 14) g.queue.push.apply(g.queue, generateBag(g.rng));
+      }
+      function getPendingGarbage() {
+        var sum = 0;
+        for (var i = 0; i < g.garbageQueue.length; i++) sum += g.garbageQueue[i].lines;
+        return sum;
+      }
+      function updateDerivedStats() {
+        var elapsedSec = Math.max(0.5, (performance.now() - g.startedAt) / 1000);
+        g.stats.pps = Math.round((g.stats.piecesPlaced / elapsedSec) * 100) / 100;
+        g.stats.apm = Math.round((g.stats.linesSent / (elapsedSec / 60)) * 10) / 10;
+      }
+      function showCallout(label, sublabel, accent) {
+        g.lastCallout = label;
+        $('calloutMain').textContent = label || '';
+        $('calloutMain').style.color = CALLOUT_COLORS[accent] || '#fcd34d';
+        $('calloutSub').textContent = sublabel || '';
+        var el = $('callout');
+        el.classList.remove('animate');
+        void el.offsetWidth;
+        el.classList.add('animate');
+        clearTimeout(g.calloutTimer);
+        g.calloutTimer = setTimeout(function () {
+          g.lastCallout = null;
+        }, 980);
+      }
+      function triggerShake(level) {
+        var el = $('playerCluster');
+        el.classList.remove('shake-soft', 'shake-hard');
+        void el.offsetWidth;
+        el.classList.add(level === 'hard' ? 'shake-hard' : 'shake-soft');
+      }
+      function isGrounded() {
+        return g.active && !isValidPos(g.board, { type: g.active.type, x: g.active.x, y: g.active.y + 1, rotation: g.active.rotation });
+      }
+      function resetLockIfGrounded() {
+        if (isGrounded() && g.lockTimer !== null && g.lockResets < MAX_LOCK_RESETS) {
+          g.lockTimer = performance.now();
+          g.lockResets++;
+        }
+      }
+
+      function spawnPiece(forcedType) {
+        refillQueue();
+        var type = forcedType || g.queue.shift();
+        refillQueue();
+        var next = { type: type, x: 3, y: BUFFER_ROWS - 2, rotation: 0 };
+        g.lastRotate = false;
+        g.lastKick = 0;
+        g.lockTimer = null;
+        g.lockResets = 0;
+        g.lastGravityAt = performance.now();
+        if (!isValidPos(g.board, next)) {
+          var nudged = { type: next.type, x: next.x, y: next.y - 1, rotation: 0 };
+          if (isValidPos(g.board, nudged)) {
+            g.active = nudged;
+          } else {
+            g.active = next;
+            triggerTopOut();
+            return false;
+          }
+        } else {
+          g.active = next;
+        }
+        drawPreviews();
+        return true;
+      }
+
+      function detectTSpin(p) {
+        if (p.type !== 'T' || !g.lastRotate) return 'NONE';
+        var cx = p.x + 1, cy = p.y + 1;
+        var blocked = function (x, y) {
+          if (x < 0 || x >= BOARD_COLS || y >= TOTAL_ROWS) return true;
+          return y >= 0 && g.board[y][x] !== null;
+        };
+        var c = [blocked(cx-1,cy-1), blocked(cx+1,cy-1), blocked(cx+1,cy+1), blocked(cx-1,cy+1)];
+        var occ = (c[0]?1:0)+(c[1]?1:0)+(c[2]?1:0)+(c[3]?1:0);
+        if (occ < 3) return 'NONE';
+        var fp = [[0,1],[1,2],[2,3],[3,0]][p.rotation];
+        if (c[fp[0]] && c[fp[1]]) return 'FULL';
+        if (g.lastKick === 4) return 'FULL';
+        return 'MINI';
+      }
+
+      function applyPendingGarbage() {
+        if (g.garbageQueue.length === 0) return false;
+        var budget = MAX_GARBAGE_PER_DROP;
+        var topped = false;
+        while (g.garbageQueue.length > 0 && budget > 0) {
+          var head = g.garbageQueue[0];
+          var take = Math.min(head.lines, budget);
+          var safeHole = Math.max(0, Math.min(BOARD_COLS - 1, head.holeCol || 0));
+          for (var i = 0; i < take; i++) {
+            var removed = g.board.shift();
+            if (removed && removed.some(function (cell) { return cell !== null; })) topped = true;
+            var gr = [];
+            for (var col = 0; col < BOARD_COLS; col++) gr.push(col === safeHole ? null : 'G');
+            g.board.push(gr);
+          }
+          budget -= take;
+          if (take >= head.lines) g.garbageQueue.shift();
+          else head.lines -= take;
+        }
+        sfx.garbageIn();
+        triggerShake('soft');
+        return topped;
+      }
+
+      function lockActivePiece() {
+        if (!g.active || !g.playing) return;
+        var tSpin = detectTSpin(g.active);
+        var blocks = getPieceBlocks(g.active);
+        for (var i = 0; i < blocks.length; i++) {
+          var bx = blocks[i][0], by = blocks[i][1];
+          if (by >= 0 && by < TOTAL_ROWS && bx >= 0 && bx < BOARD_COLS) {
+            g.board[by][bx] = g.active.type;
+          }
+        }
+        var cleared = [];
+        for (var r = 0; r < TOTAL_ROWS; r++) {
+          if (g.board[r].every(function (cell) { return cell !== null; })) cleared.push(r);
+        }
+        g.stats.piecesPlaced++;
+        g.holdUsed = false;
+
+        if (cleared.length > 0) {
+          var rem = [];
+          for (var ri = 0; ri < TOTAL_ROWS; ri++) {
+            if (cleared.indexOf(ri) === -1) rem.push(g.board[ri]);
+          }
+          while (rem.length < TOTAL_ROWS) {
+            var er = [];
+            for (var ec = 0; ec < BOARD_COLS; ec++) er.push(null);
+            rem.unshift(er);
+          }
+          g.board = rem;
+          var isPC = g.board.every(function (row) { return row.every(function (cell) { return cell === null; }); });
+          var cnt = cleared.length;
+          g.combo++;
+          g.stats.lines += cnt;
+          g.stats.maxCombo = Math.max(g.stats.maxCombo, g.combo - 1);
+          if (cnt === 4) g.stats.tetrises++;
+          if (tSpin !== 'NONE') g.stats.tSpins++;
+          if (currentView === 'solo') g.stats.level = Math.min(15, Math.floor(g.stats.lines / 10) + 1);
+
+          var baseAtk = 0, baseScore = 0, qualB2B = false, label = null, accent = 'amber';
+          if (tSpin === 'FULL') {
+            baseAtk = [0,2,4,6][Math.min(cnt,3)];
+            baseScore = [400,800,1200,1600][Math.min(cnt,3)];
+            qualB2B = true;
+            label = ['T-SPIN','T-SPIN SINGLE','T-SPIN DOUBLE','T-SPIN TRIPLE'][Math.min(cnt,3)];
+            accent = 'violet';
+          } else if (tSpin === 'MINI') {
+            baseAtk = [0,0,1][Math.min(cnt,2)];
+            baseScore = [100,200,400][Math.min(cnt,2)];
+            qualB2B = true;
+            label = ['T-SPIN MINI','T-SPIN MINI SINGLE','T-SPIN MINI DOUBLE'][Math.min(cnt,2)];
+            accent = 'violet';
+          } else {
+            if (cnt === 1) baseScore = 100;
+            if (cnt === 2) { baseAtk = 1; baseScore = 300; label = 'DOUBLE'; accent = 'emerald'; }
+            if (cnt === 3) { baseAtk = 2; baseScore = 500; label = 'TRIPLE'; accent = 'teal'; }
+            if (cnt >= 4) { baseAtk = 4; baseScore = 800; qualB2B = true; label = 'TETRIS'; accent = 'amber'; }
+          }
+          var atk = baseAtk;
+          var sc = baseScore * g.stats.level;
+          var sub = '';
+          if (qualB2B && g.b2b) { atk += 1; sc = Math.round(sc * 1.5); sub = 'B2B'; }
+          if (g.combo >= 2) {
+            atk += COMBO_ATTACK_TABLE[Math.min(g.combo, COMBO_ATTACK_TABLE.length - 1)];
+            sc += 50 * (g.combo - 1) * g.stats.level;
+            sub = sub ? sub + ' · ' + (g.combo - 1) + ' REN' : (g.combo - 1) + ' REN';
+          }
+          if (isPC) { atk += 10; sc += 3500 * g.stats.level; label = 'ALL CLEAR'; accent = 'rose'; }
+
+          g.stats.score += sc;
+          g.b2b = qualB2B;
+          g.flashRows = cleared;
+          g.flashTs = performance.now();
+
+          if (tSpin !== 'NONE') sfx.tSpin();
+          else sfx.clear(cnt, g.combo - 1);
+          if (cnt >= 4 || tSpin === 'FULL' || isPC) triggerShake('hard');
+          else if (cnt >= 2) triggerShake('soft');
+          if (label) showCallout(label, sub, accent);
+          else if (sub) showCallout(sub, '', 'emerald');
+
+          if (currentView === 'online' && atk > 0) {
+            while (atk > 0 && g.garbageQueue.length > 0) {
+              var head = g.garbageQueue[0];
+              var cancel = Math.min(head.lines, atk);
+              atk -= cancel;
+              if (cancel >= head.lines) g.garbageQueue.shift();
+              else head.lines -= cancel;
+            }
+            if (atk > 0) {
+              g.stats.linesSent += atk;
+              outgoingAttacks.push({
+                id: clientId + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                lines: atk,
+                label: label
+              });
+            }
+          }
+        } else {
+          g.combo = 0;
+          if (tSpin !== 'NONE') {
+            g.stats.score += (tSpin === 'FULL' ? 400 : 100) * g.stats.level;
+            showCallout(tSpin === 'FULL' ? 'T-SPIN' : 'T-SPIN MINI', '', 'violet');
+            sfx.tSpin();
+          } else {
+            sfx.lock();
+          }
+          if (currentView === 'online' && g.garbageQueue.length > 0) {
+            if (applyPendingGarbage()) {
+              updateDerivedStats();
+              triggerTopOut();
+              return;
+            }
+          }
+        }
+        updateDerivedStats();
+        updateHud();
+        spawnPiece();
+      }
+
+      function triggerTopOut() {
+        if (g.gameOver) return;
+        g.playing = false;
+        g.gameOver = true;
+        g.active = null;
+        updateDerivedStats();
+        sfx.defeat();
+        updateHud();
+        if (currentView === 'online') {
+          toppedOutSent = true;
+          pollNow();
+        } else if (currentView === 'solo') {
+          if (g.stats.score > soloHighScore) {
+            soloHighScore = g.stats.score;
+            lsSet('bd_solo_hi', String(soloHighScore));
+          }
+          showResultModal();
+        }
+      }
+
+      function moveH(dx) {
+        if (!g.playing || g.paused || !g.active) return;
+        var next = { type: g.active.type, x: g.active.x + dx, y: g.active.y, rotation: g.active.rotation };
+        if (isValidPos(g.board, next)) {
+          g.active = next;
+          g.lastRotate = false;
+          sfx.move();
+          resetLockIfGrounded();
+        }
+      }
+      function rotatePiece(dir) {
+        if (!g.playing || g.paused || !g.active) return;
+        if (g.active.type === 'O') return;
+        var from = g.active.rotation;
+        var to = (((from + dir) % 4) + 4) % 4;
+        var table = dir === 2 ? FLIP_180_KICKS : (g.active.type === 'I' ? I_KICKS : JLSTZ_KICKS)[from + '>' + to];
+        for (var i = 0; i < table.length; i++) {
+          var cand = { type: g.active.type, x: g.active.x + table[i][0], y: g.active.y + table[i][1], rotation: to };
+          if (isValidPos(g.board, cand)) {
+            g.active = cand;
+            g.lastRotate = true;
+            g.lastKick = i;
+            sfx.rotate();
+            resetLockIfGrounded();
+            return;
+          }
+        }
+      }
+      function softDrop() {
+        if (!g.playing || g.paused || !g.active) return;
+        var next = { type: g.active.type, x: g.active.x, y: g.active.y + 1, rotation: g.active.rotation };
+        if (isValidPos(g.board, next)) {
+          g.active = next;
+          g.stats.score += 1;
+          g.lastRotate = false;
+          g.lastGravityAt = performance.now();
+          g.lockTimer = null;
+          sfx.softDrop();
+          updateHud();
+        } else if (g.lockTimer === null) {
+          g.lockTimer = performance.now();
+        }
+      }
+      function hardDrop() {
+        if (!g.playing || g.paused || !g.active) return;
+        var gy = getGhostY(g.board, g.active);
+        if (gy > g.active.y) {
+          g.stats.score += (gy - g.active.y) * 2;
+          g.lastRotate = false;
+        }
+        g.active = { type: g.active.type, x: g.active.x, y: gy, rotation: g.active.rotation };
+        sfx.hardDrop();
+        triggerShake('soft');
+        lockActivePiece();
+      }
+      function doHold() {
+        if (!g.playing || g.paused || !g.active || g.holdUsed) return;
+        var cur = g.active.type;
+        var prev = g.hold;
+        g.hold = cur;
+        g.holdUsed = true;
+        sfx.hold();
+        spawnPiece(prev || undefined);
+      }
+
+      function startEngine(seed) {
+        g.board = createEmptyBoard();
+        g.rng = createSeededRng(seed);
+        g.queue = [];
+        refillQueue();
+        g.hold = null;
+        g.holdUsed = false;
+        g.stats = createEmptyStats();
+        g.combo = 0;
+        g.b2b = false;
+        g.garbageQueue = [];
+        g.flashRows = [];
+        g.flashTs = 0;
+        g.lastCallout = null;
+        g.playing = true;
+        g.paused = false;
+        g.gameOver = false;
+        g.startedAt = performance.now();
+        g.lastGravityAt = performance.now();
+        g.lockTimer = null;
+        g.lockResets = 0;
+        outgoingAttacks = [];
+        toppedOutSent = false;
+        soloScoreSaved = false;
+        $('pauseOverlay').classList.add('hidden');
+        $('resultModal').classList.add('hidden');
+        spawnPiece();
+        updateHud();
+        drawBoard(boardCtx, g.board, g.active, settings.showGhost && g.active ? getGhostY(g.board, g.active) : null, mainW, mainH, false, false, g.flashRows, g.flashTs);
+      }
+
+      function stopEngine() {
+        g.playing = false;
+        g.paused = false;
+        g.active = null;
+      }
+
+      /* ===== Rendering (Beveled Matte Tiles matching BoardCanvas.tsx) ===== */
+      function drawBeveledCell(c, x, y, size, type, alpha) {
+        var pal = PIECE_COLORS[type] || PIECE_COLORS.G;
+        var pad = Math.max(1, size * 0.04);
+        var rx = x + pad, ry = y + pad, rw = size - pad * 2, rh = size - pad * 2;
+        var r = Math.max(1.5, Math.min(4, size * 0.14));
+        var a = alpha === undefined ? 1 : alpha;
+
+        c.save();
+        c.globalAlpha = a;
+        c.beginPath();
+        c.moveTo(rx + r, ry);
+        c.lineTo(rx + rw - r, ry);
+        c.quadraticCurveTo(rx + rw, ry, rx + rw, ry + r);
+        c.lineTo(rx + rw, ry + rh - r);
+        c.quadraticCurveTo(rx + rw, ry + rh, rx + rw - r, ry + rh);
+        c.lineTo(rx + r, ry + rh);
+        c.quadraticCurveTo(rx, ry + rh, rx, ry + rh - r);
+        c.lineTo(rx, ry + r);
+        c.quadraticCurveTo(rx, ry, rx + r, ry);
+        c.closePath();
+        c.fillStyle = pal.fill;
+        c.fill();
+
+        var bevel = Math.max(1.5, size * 0.14);
+        c.fillStyle = pal.light;
+        c.globalAlpha = a * 0.42;
+        c.fillRect(rx + r * 0.4, ry + 1, rw - r * 0.8, bevel * 0.85);
+
+        c.fillStyle = pal.dark;
+        c.globalAlpha = a * 0.55;
+        c.fillRect(rx + r * 0.4, ry + rh - bevel * 0.9, rw - r * 0.8, bevel * 0.9);
+
+        if (size >= 14) {
+          c.globalAlpha = a * 0.22;
+          c.fillStyle = '#0C0E12';
+          var inset = size * 0.24;
+          c.fillRect(rx + inset, ry + inset, rw - inset * 2, rh - inset * 2);
+        }
+
+        c.globalAlpha = a * 0.35;
+        c.strokeStyle = pal.light;
+        c.lineWidth = 0.75;
+        c.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
+        c.restore();
+      }
+
+      function drawBoard(c, boardArr, activeP, ghostYVal, w, h, visibleOnly, dimmed, flashR, flashTime) {
+        var cw = w / BOARD_COLS;
+        var ch = h / VISIBLE_ROWS;
+        var sz = Math.min(cw, ch);
+        var rowOff = visibleOnly ? 0 : BUFFER_ROWS;
+
+        c.fillStyle = '#0C0E12';
+        c.fillRect(0, 0, w, h);
+
+        c.strokeStyle = 'rgba(255,255,255,0.045)';
+        c.lineWidth = 1;
+        c.beginPath();
+        for (var col = 1; col < BOARD_COLS; col++) {
+          var gx = Math.round(col * cw) + 0.5;
+          c.moveTo(gx, 0); c.lineTo(gx, h);
+        }
+        for (var row = 1; row < VISIBLE_ROWS; row++) {
+          var gy = Math.round(row * ch) + 0.5;
+          c.moveTo(0, gy); c.lineTo(w, gy);
+        }
+        c.stroke();
+
+        for (var vr = 0; vr < VISIBLE_ROWS; vr++) {
+          var rArr = boardArr[vr + rowOff];
+          if (!rArr) continue;
+          for (var cc = 0; cc < BOARD_COLS; cc++) {
+            var val = rArr[cc];
+            if (val) drawBeveledCell(c, cc * cw, vr * ch, sz, val, dimmed ? 0.55 : 1);
+          }
+        }
+
+        if (activeP && ghostYVal !== null && ghostYVal > activeP.y && !dimmed) {
+          var shG = PIECE_SHAPES[activeP.type][activeP.rotation];
+          var palG = PIECE_COLORS[activeP.type];
+          c.save();
+          c.strokeStyle = palG.light;
+          c.fillStyle = palG.glow;
+          c.lineWidth = 1.5;
+          c.globalAlpha = 0.55;
+          for (var gr = 0; gr < shG.length; gr++) {
+            for (var gc = 0; gc < shG[gr].length; gc++) {
+              if (!shG[gr][gc]) continue;
+              var gvr = ghostYVal + gr - BUFFER_ROWS;
+              if (gvr < 0 || gvr >= VISIBLE_ROWS) continue;
+              c.fillRect((activeP.x + gc) * cw + 2, gvr * ch + 2, cw - 4, ch - 4);
+              c.strokeRect((activeP.x + gc) * cw + 2.5, gvr * ch + 2.5, cw - 5, ch - 5);
+            }
+          }
+          c.restore();
+        }
+
+        if (activeP) {
+          var sh = PIECE_SHAPES[activeP.type][activeP.rotation];
+          for (var ar = 0; ar < sh.length; ar++) {
+            for (var ac = 0; ac < sh[ar].length; ac++) {
+              if (!sh[ar][ac]) continue;
+              var avr = activeP.y + ar - BUFFER_ROWS;
+              if (avr < 0 || avr >= VISIBLE_ROWS) continue;
+              drawBeveledCell(c, (activeP.x + ac) * cw, avr * ch, sz, activeP.type, dimmed ? 0.6 : 1);
+            }
+          }
+        }
+
+        if (flashR && flashR.length > 0 && flashTime > 0) {
+          var el = performance.now() - flashTime;
+          if (el < 220) {
+            c.save();
+            c.fillStyle = 'rgba(255,248,220,' + ((1 - el / 220) * 0.45) + ')';
+            for (var fi = 0; fi < flashR.length; fi++) {
+              var fvr = flashR[fi] - rowOff;
+              if (fvr >= 0 && fvr < VISIBLE_ROWS) c.fillRect(0, fvr * ch, w, ch);
+            }
+            c.restore();
+          }
+        }
+
+        if (dimmed) {
+          c.fillStyle = 'rgba(12,14,18,0.42)';
+          c.fillRect(0, 0, w, h);
+        }
+      }
+
+      function drawMiniPiece(canvas, type, size, dimmed) {
+        var c = canvas.getContext('2d');
+        c.clearRect(0, 0, canvas.width, canvas.height);
+        if (!type) return;
+        var sh = PIECE_SHAPES[type][0];
+        var minR = 9, maxR = -1, minC = 9, maxC = -1;
+        for (var r = 0; r < sh.length; r++) {
+          for (var col = 0; col < sh[r].length; col++) {
+            if (sh[r][col]) { minR = Math.min(minR, r); maxR = Math.max(maxR, r); minC = Math.min(minC, col); maxC = Math.max(maxC, col); }
+          }
+        }
+        var ox = (canvas.width - (maxC - minC + 1) * size) / 2;
+        var oy = (canvas.height - (maxR - minR + 1) * size) / 2;
+        for (var rr = minR; rr <= maxR; rr++) {
+          for (var cc = minC; cc <= maxC; cc++) {
+            if (sh[rr][cc]) drawBeveledCell(c, ox + (cc - minC) * size, oy + (rr - minR) * size, size, type, dimmed ? 0.35 : 1);
+          }
+        }
+      }
+
+      function drawPreviews() {
+        drawMiniPiece(holdCanvas, g.hold, 14, g.holdUsed);
+        for (var i = 0; i < 5; i++) {
+          drawMiniPiece(nextCanvases[i], g.queue[i] || null, i === 0 ? 14 : 11.5, false);
+        }
+      }
+
+      function resizeBoards() {
+        var vw = window.innerWidth, vh = window.innerHeight;
+        if (vw < 720) {
+          var ah = Math.max(300, vh - 290);
+          var mw = Math.min(vw - 170, 220);
+          mainW = Math.max(160, Math.min(mw, Math.floor(ah / 2)));
+          mainH = mainW * 2;
+          oppW = 86;
+          oppH = 172;
+        } else {
+          var dh = Math.max(440, vh - 170);
+          mainW = Math.max(240, Math.min(currentView === 'solo' ? 300 : 280, Math.floor(dh / 2)));
+          mainH = mainW * 2;
+          oppW = Math.max(160, Math.min(200, Math.floor(mainW * 0.68)));
+          oppH = oppW * 2;
+        }
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        boardCanvas.style.width = mainW + 'px';
+        boardCanvas.style.height = mainH + 'px';
+        boardCanvas.width = Math.round(mainW * dpr);
+        boardCanvas.height = Math.round(mainH * dpr);
+        boardCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        oppCanvas.style.width = oppW + 'px';
+        oppCanvas.style.height = oppH + 'px';
+        oppCanvas.width = Math.round(oppW * dpr);
+        oppCanvas.height = Math.round(oppH * dpr);
+        oppCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function updateHud() {
+        $('statScore').textContent = g.stats.score.toLocaleString();
+        $('statLines').textContent = String(g.stats.lines);
+        $('statThirdLabel').textContent = currentView === 'online' ? '送信' : 'レベル';
+        $('statThirdVal').textContent = currentView === 'online' ? String(g.stats.linesSent) : String(g.stats.level);
+        $('statPps').textContent = g.stats.pps.toFixed(2);
+        $('statApm').textContent = g.stats.apm.toFixed(1);
+        $('apmRow').classList.toggle('hidden', currentView !== 'online');
+        $('b2bFlag').classList.toggle('hidden', !g.b2b);
+
+        var pg = getPendingGarbage();
+        $('garbageBar').classList.toggle('hidden', currentView !== 'online');
+        $('garbageFill').style.height = Math.min(100, (pg / 20) * 100) + '%';
+        $('garbageFill').classList.toggle('danger', pg >= 8);
+        $('garbageBadge').classList.toggle('hidden', currentView !== 'online' || pg <= 0);
+        $('garbageBadge').textContent = '+' + pg;
+      }
+
+      /* ===== View Switching & UI Render ===== */
+      function setView(v) {
+        currentView = v;
+        lobbyView.classList.toggle('hidden', v !== 'lobby');
+        waitingView.classList.toggle('hidden', v !== 'waiting');
+        battleView.classList.toggle('hidden', v !== 'online' && v !== 'solo');
+        $('navLobby').classList.toggle('active', v === 'lobby' || v === 'waiting' || v === 'online');
+        $('navSolo').classList.toggle('active', v === 'solo');
+        if (v === 'online' || v === 'solo') {
+          $('arenaPauseBtn').classList.toggle('hidden', v !== 'solo');
+          $('arenaLeaveBtn').textContent = v === 'online' ? '退室' : 'ロビーへ';
+          $('oppPanel').classList.toggle('hidden', v !== 'online');
+          resizeBoards();
+          updateHud();
+        }
+      }
+
+      function showLobbyError(msg) {
+        $('lobbyErrorText').textContent = msg;
+        $('lobbyError').classList.remove('hidden');
+      }
+
+      function renderPublicRooms(rooms) {
+        $('roomCountBadge').textContent = rooms.length + '件';
+        var cont = $('publicRoomsContainer');
+        cont.innerHTML = '';
+        if (!rooms.length) {
+          var empty = document.createElement('div');
+          empty.className = 'room-empty';
+          empty.textContent = '現在待機中の公開ルームはありません。ルームを作成するか、クイックマッチをお試しください。';
+          cont.appendChild(empty);
+          return;
+        }
+        var list = document.createElement('div');
+        list.className = 'room-list';
+        rooms.forEach(function (item) {
+          var row = document.createElement('div');
+          row.className = 'room-row';
+          var info = document.createElement('div');
+          var top = document.createElement('div');
+          top.style.cssText = 'display:flex;align-items:center;gap:10px;';
+          var nm = document.createElement('span');
+          nm.style.cssText = 'font-size:14px;font-weight:600;color:#fff;';
+          nm.textContent = item.name;
+          var cd = document.createElement('span');
+          cd.className = 'mono';
+          cd.style.cssText = 'font-size:12px;color:var(--muted);';
+          cd.textContent = item.code;
+          top.appendChild(nm);
+          top.appendChild(cd);
+          var sub = document.createElement('div');
+          sub.style.cssText = 'font-size:12px;color:var(--muted);margin-top:2px;';
+          sub.textContent = 'ホスト: ' + item.hostName + ' · ' + item.playerCount + '/' + item.maxPlayers + '人';
+          info.appendChild(top);
+          info.appendChild(sub);
+
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-amber-soft btn-sm';
+          btn.textContent = '入室する';
+          btn.addEventListener('click', function () { doJoinRoom(item.code); });
+          row.appendChild(info);
+          row.appendChild(btn);
+          list.appendChild(row);
+        });
+        cont.appendChild(list);
+      }
+
+      function renderRanking(list) {
+        var cont = $('rankingContainer');
+        cont.innerHTML = '';
+        if (!Array.isArray(list) || list.length === 0) {
+          var e = document.createElement('div');
+          e.style.cssText = 'padding:24px;text-align:center;color:var(--dim);font-size:12px;';
+          e.textContent = 'まだ記録がありません';
+          cont.appendChild(e);
+          return;
+        }
+        list.forEach(function (r, idx) {
+          var row = document.createElement('div');
+          row.className = 'rank-row';
+          var left = document.createElement('div');
+          left.className = 'rank-left';
+          var num = document.createElement('span');
+          num.className = 'rank-idx mono';
+          num.textContent = String(idx + 1);
+          var name = document.createElement('span');
+          name.className = 'rank-name';
+          name.textContent = r.name;
+          left.appendChild(num);
+          left.appendChild(name);
+          var sc = document.createElement('span');
+          sc.className = 'rank-score mono';
+          sc.textContent = Number(r.score).toLocaleString();
+          row.appendChild(left);
+          row.appendChild(sc);
+          cont.appendChild(row);
+        });
+      }
+
+      function renderWaitingRoom(room) {
+        $('wrPrivacy').textContent = room.isPrivate ? 'プライベートルーム' : '公開ルーム';
+        $('wrCount').textContent = room.players.length + '/2人';
+        $('wrName').textContent = room.name;
+        $('wrCode').textContent = room.code;
+
+        var slots = $('wrSlots');
+        slots.innerHTML = '';
+        for (var i = 0; i < 2; i++) {
+          var p = room.players[i];
+          var card = document.createElement('div');
+          if (!p) {
+            card.className = 'slot-card empty';
+            var t1 = document.createElement('p');
+            t1.style.cssText = 'font-size:14px;font-weight:500;color:var(--muted);';
+            t1.textContent = '対戦相手を待っています';
+            var t2 = document.createElement('p');
+            t2.style.cssText = 'font-size:12px;color:var(--dim);';
+            t2.textContent = 'コード「' + room.code + '」を共有してください';
+            card.appendChild(t1);
+            card.appendChild(t2);
+          } else {
+            card.className = 'slot-card' + (p.ready ? ' ready' : '');
+            var top = document.createElement('div');
+            var role = document.createElement('div');
+            role.style.cssText = 'font-size:12px;color:var(--muted);margin-bottom:4px;';
+            role.textContent = (p.id === room.hostId ? 'ホスト' : 'ゲスト') + (p.id === clientId ? ' · あなた' : '');
+            var nm = document.createElement('p');
+            nm.style.cssText = 'font-size:18px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+            nm.textContent = p.name;
+            var wins = document.createElement('p');
+            wins.className = 'mono';
+            wins.style.cssText = 'font-size:12px;color:var(--muted);margin-top:4px;';
+            wins.textContent = '勝利数 ' + (p.wins || 0);
+            top.appendChild(role);
+            top.appendChild(nm);
+            top.appendChild(wins);
+
+            var bot = document.createElement('div');
+            bot.style.cssText = 'display:flex;justify-content:space-between;border-top:1px solid var(--border-soft);padding-top:12px;font-size:12px;';
+            var cn = document.createElement('span');
+            cn.style.color = p.connected ? 'var(--muted)' : 'var(--rose)';
+            cn.textContent = p.connected ? '接続中' : '再接続待ち';
+            var rd = document.createElement('span');
+            rd.style.cssText = 'font-weight:600;color:' + (p.ready ? 'var(--emerald)' : 'var(--muted)');
+            rd.textContent = p.ready ? '準備完了' : '待機中';
+            bot.appendChild(cn);
+            bot.appendChild(rd);
+            card.appendChild(top);
+            card.appendChild(bot);
+          }
+          slots.appendChild(card);
+        }
+
+        var me = room.players.find(function (pl) { return pl.id === clientId; });
+        var readyBtn = $('wrReadyBtn');
+        readyBtn.textContent = me && me.ready ? '準備完了を解除' : '準備OKにする';
+        readyBtn.className = 'btn ' + (me && me.ready ? 'btn-ready-on' : 'btn-soft');
+        var startBtn = $('wrStartBtn');
+        var isHost = room.hostId === clientId;
+        startBtn.classList.toggle('hidden', !isHost);
+        startBtn.disabled = room.players.length < 2;
+
+        var chatBox = $('chatMsgs');
+        chatBox.innerHTML = '';
+        if (!room.chat || room.chat.length === 0) {
+          var emp = document.createElement('p');
+          emp.style.cssText = 'padding:28px 0;text-align:center;color:var(--dim);font-size:12px;';
+          emp.textContent = 'メッセージを送って挨拶しましょう';
+          chatBox.appendChild(emp);
+        } else {
+          room.chat.forEach(function (m) {
+            var d = document.createElement('div');
+            if (m.system) {
+              d.style.cssText = 'font-size:12px;color:var(--dim);';
+              d.textContent = m.text;
+            } else {
+              var s = document.createElement('div');
+              s.style.cssText = 'font-size:11px;color:var(--muted);font-weight:500;';
+              s.textContent = m.senderName;
+              var t = document.createElement('div');
+              t.style.cssText = 'font-size:13px;color:#f1f5f9;word-break:break-word;';
+              t.textContent = m.text;
+              d.appendChild(s);
+              d.appendChild(t);
+            }
+            chatBox.appendChild(d);
+          });
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }
+      }
+
+      function renderOpponentBoard(room) {
+        var me = room.players.find(function (p) { return p.id === clientId; });
+        var opp = room.players.find(function (p) { return p.id !== clientId; });
+        $('arenaTitle').textContent = room.name || 'オンライン対戦';
+        $('arenaMeta').textContent = (me ? me.wins : 0) + ' - ' + (opp ? opp.wins : 0);
+        if (!opp) {
+          $('oppPanel').classList.add('hidden');
+          return;
+        }
+        $('oppPanel').classList.remove('hidden');
+        $('oppName').textContent = opp.name;
+        $('oppConn').classList.toggle('hidden', !!opp.connected);
+        $('oppLines').textContent = String(opp.stats ? opp.stats.lines : 0);
+        $('oppSent').textContent = String(opp.stats ? opp.stats.linesSent : 0);
+        $('oppWins').textContent = String(opp.wins || 0);
+        var opg = opp.pendingGarbage || 0;
+        $('oppGarbageBadge').classList.toggle('hidden', opg <= 0);
+        $('oppGarbageBadge').textContent = '+' + opg;
+        if (opp.lastCallout) {
+          $('oppCallout').textContent = opp.lastCallout;
+          $('oppCallout').classList.remove('hidden');
+        } else {
+          $('oppCallout').classList.add('hidden');
+        }
+        var ob = deserializeVisibleBoard(opp.board || '');
+        drawBoard(oppCtx, ob, opp.activePiece || null, null, oppW, oppH, true, !opp.alive || room.phase === 'COUNTDOWN', [], 0);
+      }
+
+      function showResultModal() {
+        var isOnline = currentView === 'online' && currentRoom;
+        var me = isOnline ? currentRoom.players.find(function (p) { return p.id === clientId; }) : null;
+        var opp = isOnline ? currentRoom.players.find(function (p) { return p.id !== clientId; }) : null;
+
+        if (isOnline) {
+          var isWin = currentRoom.winnerId === clientId;
+          var isDraw = currentRoom.winnerId === null;
+          $('resSub').textContent = currentRoom.finishReason === 'DISCONNECT' ? '相手が切断したため終了' : '対戦終了';
+          $('resTitle').textContent = isWin ? '勝利！' : (isDraw ? '引き分け' : '敗北');
+          $('resTitle').style.color = isWin ? '#fbbf24' : (isDraw ? '#e2e8f0' : '#fb7185');
+          $('resMidLabel').textContent = '送信ライン';
+          $('resMidVal').textContent = String(g.stats.linesSent);
+          $('resMatchLine').classList.remove('hidden');
+          $('resVersus').textContent = playerName + ' (' + (me ? me.wins : 0) + ') vs ' + (opp ? opp.name + ' (' + opp.wins + ')' : '—');
+          $('resPps').textContent = 'PPS ' + g.stats.pps.toFixed(2);
+          $('soloRankBox').classList.add('hidden');
+          $('resRetryBtn').textContent = me && me.rematchReady ? '相手の応答待ち…' : 'もう一戦';
+          $('resRetryBtn').disabled = !opp || !!(me && me.rematchReady);
+        } else {
+          $('resSub').textContent = 'ゲームオーバー';
+          $('resTitle').textContent = g.stats.score.toLocaleString() + ' 点';
+          $('resTitle').style.color = '#fff';
+          $('resMidLabel').textContent = 'テトリス';
+          $('resMidVal').textContent = String(g.stats.tetrises);
+          $('resMatchLine').classList.add('hidden');
+          $('soloRankBox').classList.toggle('hidden', !HAS_GAS);
+          $('rankNameInput').value = playerName;
+          $('rankSaveBtn').disabled = soloScoreSaved;
+          $('rankSaveMsg').textContent = '';
+          $('resRetryBtn').textContent = 'もう一度プレイ';
+          $('resRetryBtn').disabled = false;
+        }
+        $('resLines').textContent = String(g.stats.lines);
+        $('resCombo').textContent = String(g.stats.maxCombo);
+        $('resultModal').classList.remove('hidden');
+      }
+
+      function applyRoomState(room, incoming) {
+        currentRoom = room;
+        if (!room) {
+          activeMatchId = null;
+          lastStartedMatchId = null;
+          if (currentView !== 'solo') setView('lobby');
+          return;
+        }
+
+        if (room.phase === 'WAITING') {
+          activeMatchId = null;
+          lastStartedMatchId = null;
+          lastCountdownVal = null;
+          stopEngine();
+          $('resultModal').classList.add('hidden');
+          $('countdownOverlay').classList.add('hidden');
+          setView('waiting');
+          renderWaitingRoom(room);
+        } else if (room.phase === 'COUNTDOWN') {
+          activeMatchId = room.matchId;
+          setView('online');
+          renderOpponentBoard(room);
+          $('resultModal').classList.add('hidden');
+          $('countdownOverlay').classList.remove('hidden');
+          $('countdownNum').textContent = String(room.countdown || 1);
+          if (lastCountdownVal !== room.countdown) {
+            lastCountdownVal = room.countdown;
+            sfx.countdown(false);
+          }
+        } else if (room.phase === 'PLAYING') {
+          activeMatchId = room.matchId;
+          setView('online');
+          $('countdownOverlay').classList.add('hidden');
+          if (lastStartedMatchId !== room.matchId) {
+            lastStartedMatchId = room.matchId;
+            sfx.countdown(true);
+            startEngine(room.seed);
+          }
+          if (Array.isArray(incoming) && incoming.length > 0 && g.playing) {
+            for (var i = 0; i < incoming.length; i++) g.garbageQueue.push(incoming[i]);
+            updateHud();
+          }
+          renderOpponentBoard(room);
+        } else if (room.phase === 'FINISHED') {
+          $('countdownOverlay').classList.add('hidden');
+          if (g.playing) {
+            stopEngine();
+            if (room.winnerId === clientId) sfx.victory();
+          }
+          renderOpponentBoard(room);
+          showResultModal();
+        }
+      }
+
+      /* ===== GAS Polling & RPC ===== */
+      function setConnStatus(state, text) {
+        var dot = $('statusDot');
+        dot.className = 'status-dot ' + (state === 'ok' ? 'dot-ok' : state === 'warn' ? 'dot-warn' : 'dot-off');
+        $('statusText').textContent = text;
+      }
+
+      function scheduleNextPoll() {
+        clearTimeout(pollTimer);
+        if (!HAS_GAS) return;
+        var delay = 2600;
+        if (currentView === 'online') delay = 850;
+        else if (currentView === 'waiting') delay = 1800;
+        else if (queued) delay = 1400;
+        pollTimer = setTimeout(pollNow, delay);
+      }
+
+      function pollNow() {
+        if (!HAS_GAS || pollBusy) {
+          scheduleNextPoll();
+          return;
+        }
+        if (currentView === 'solo') {
+          scheduleNextPoll();
+          return;
+        }
+        pollBusy = true;
+
+        if (currentRoom) {
+          var attacksToSend = outgoingAttacks.slice();
+          var sentIds = attacksToSend.map(function (a) { return a.id; });
+          google.script.run
+            .withSuccessHandler(function (res) {
+              pollBusy = false;
+              setConnStatus('ok', 'オンライン接続中');
+              if (res && res.ok) {
+                outgoingAttacks = outgoingAttacks.filter(function (a) { return sentIds.indexOf(a.id) === -1; });
+                applyRoomState(res.room, res.incomingAttacks || []);
+              } else if (res && !res.ok) {
+                currentRoom = null;
+                stopEngine();
+                setView('lobby');
+                showLobbyError(res.message || 'ルームが終了しました');
+              }
+              scheduleNextPoll();
+            })
+            .withFailureHandler(function () {
+              pollBusy = false;
+              setConnStatus('warn', '再接続しています…');
+              scheduleNextPoll();
+            })
+            .syncRoom({
+              clientId: clientId,
+              name: playerName,
+              code: currentRoom.code,
+              matchId: activeMatchId,
+              board: serializeVisibleBoard(g.board),
+              activePiece: g.active,
+              holdPiece: g.hold,
+              pendingGarbage: getPendingGarbage(),
+              stats: g.stats,
+              lastCallout: g.lastCallout,
+              outgoingAttacks: attacksToSend,
+              toppedOut: toppedOutSent
+            });
+        } else {
+          google.script.run
+            .withSuccessHandler(function (res) {
+              pollBusy = false;
+              setConnStatus('ok', 'オンライン接続中');
+              if (res && res.ok) {
+                $('onlineCountText').textContent = 'オンライン ' + res.onlineCount + '人';
+                $('queueCountText').textContent = '待機中 ' + res.queueCount + '人';
+                queued = !!res.queued;
+                updateQuickMatchBtn();
+                renderPublicRooms(res.rooms || []);
+                if (res.room) applyRoomState(res.room, []);
+              }
+              scheduleNextPoll();
+            })
+            .withFailureHandler(function () {
+              pollBusy = false;
+              setConnStatus('off', '接続エラー');
+              scheduleNextPoll();
+            })
+            .pollLobby(clientId, playerName);
+        }
+      }
+
+      function updateQuickMatchBtn() {
+        var btn = $('quickMatchBtn');
+        if (!HAS_GAS) {
+          btn.disabled = true;
+          btn.textContent = 'GAS公開後にオンライン対戦可能';
+          return;
+        }
+        btn.disabled = false;
+        btn.textContent = queued ? '対戦相手を探しています（キャンセル）' : 'クイックマッチで対戦 →';
+        btn.className = queued ? 'btn btn-secondary' : 'btn btn-primary';
+      }
+
+      function doJoinRoom(code) {
+        if (!HAS_GAS) { showLobbyError('GASにデプロイするとオンライン対戦が使えます'); return; }
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.ok) {
+              $('lobbyError').classList.add('hidden');
+              applyRoomState(res.room, []);
+              scheduleNextPoll();
+            } else {
+              showLobbyError((res && res.message) || '入室できませんでした');
+            }
+          })
+          .withFailureHandler(function () { showLobbyError('通信に失敗しました'); })
+          .joinRoom(clientId, playerName, code);
+      }
+
+      function loadRanking() {
+        if (!HAS_GAS) { renderRanking([]); return; }
+        google.script.run
+          .withSuccessHandler(renderRanking)
+          .withFailureHandler(function () {
+            $('rankingContainer').textContent = '読み込みに失敗しました';
+          })
+          .getRanking();
+      }
+
+      function startSoloMode() {
+        if (currentRoom && HAS_GAS) {
+          var code = currentRoom.code;
+          currentRoom = null;
+          google.script.run.leaveRoom(clientId, code);
+        }
+        if (queued && HAS_GAS) {
+          queued = false;
+          updateQuickMatchBtn();
+          google.script.run.leaveMatchmaking(clientId);
+        }
+        activeMatchId = null;
+        lastStartedMatchId = null;
+        $('arenaTitle').textContent = 'ソロ練習';
+        $('arenaMeta').textContent = 'ベスト ' + soloHighScore.toLocaleString();
+        setView('solo');
+        startEngine(Math.floor(Math.random() * 2147483647));
+      }
+
+      function leaveToLobby() {
+        if (currentRoom && HAS_GAS) {
+          var code = currentRoom.code;
+          google.script.run.leaveRoom(clientId, code);
+        }
+        currentRoom = null;
+        activeMatchId = null;
+        lastStartedMatchId = null;
+        stopEngine();
+        $('resultModal').classList.add('hidden');
+        $('countdownOverlay').classList.add('hidden');
+        setView('lobby');
+        loadRanking();
+        pollNow();
+      }
+
+      /* ===== Event Bindings ===== */
+      $('playerNameInput').value = playerName;
+      $('nameForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var cleaned = ($('playerNameInput').value || '').trim().slice(0, 16);
+        if (!cleaned) return;
+        playerName = cleaned;
+        lsSet('bd_player_name', playerName);
+        $('saveNameBtn').textContent = '保存済み';
+        setTimeout(function () { $('saveNameBtn').textContent = '変更'; }, 1200);
+      });
+
+      $('joinCodeForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var code = ($('roomCodeInput').value || '').trim().toUpperCase();
+        if (code.length >= 3) doJoinRoom(code);
+      });
+
+      $('quickMatchBtn').addEventListener('click', function () {
+        if (!HAS_GAS) return;
+        if (queued) {
+          queued = false;
+          updateQuickMatchBtn();
+          google.script.run.leaveMatchmaking(clientId);
+        } else {
+          queued = true;
+          updateQuickMatchBtn();
+          google.script.run
+            .withSuccessHandler(function (res) {
+              if (res && res.ok) {
+                queued = !!res.queued;
+                updateQuickMatchBtn();
+                if (res.room) applyRoomState(res.room, []);
+              }
+            })
+            .joinMatchmaking(clientId, playerName);
+        }
+      });
+
+      $('openCreateRoomBtn').addEventListener('click', function () {
+        if (!HAS_GAS) { showLobbyError('GASにデプロイするとルーム対戦が使えます'); return; }
+        $('newRoomNameInput').value = playerName + 'のルーム';
+        $('createModal').classList.remove('hidden');
+      });
+      $('cancelCreateBtn').addEventListener('click', function () { $('createModal').classList.add('hidden'); });
+      $('privPublicBtn').addEventListener('click', function () {
+        isPrivateCreate = false;
+        $('privPublicBtn').classList.add('active');
+        $('privPrivateBtn').classList.remove('active');
+      });
+      $('privPrivateBtn').addEventListener('click', function () {
+        isPrivateCreate = true;
+        $('privPrivateBtn').classList.add('active');
+        $('privPublicBtn').classList.remove('active');
+      });
+      $('createRoomForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var rName = ($('newRoomNameInput').value || '').trim() || (playerName + 'のルーム');
+        $('createModal').classList.add('hidden');
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.ok) {
+              applyRoomState(res.room, []);
+              scheduleNextPoll();
+            } else {
+              showLobbyError((res && res.message) || '作成に失敗しました');
+            }
+          })
+          .createRoom(clientId, playerName, rName, isPrivateCreate);
+      });
+
+      $('copyCodeBtn').addEventListener('click', function () {
+        if (!currentRoom) return;
+        if (navigator.clipboard) navigator.clipboard.writeText(currentRoom.code).catch(function () {});
+        var el = $('wrCode');
+        var old = el.textContent;
+        el.textContent = 'COPY!';
+        setTimeout(function () { el.textContent = old; }, 1000);
+      });
+      $('copyLinkBtn').addEventListener('click', function () {
+        if (!currentRoom) return;
+        var base = window.__APP_BASE_URL__ || (window.location.origin + window.location.pathname);
+        var sep = base.indexOf('?') === -1 ? '?' : '&';
+        var url = base + sep + 'room=' + currentRoom.code;
+        if (navigator.clipboard) navigator.clipboard.writeText(url).catch(function () {});
+        $('copyLinkBtn').textContent = 'コピーしました';
+        setTimeout(function () { $('copyLinkBtn').textContent = '招待リンクをコピー'; }, 1400);
+      });
+
+      $('wrReadyBtn').addEventListener('click', function () {
+        if (!currentRoom) return;
+        var me = currentRoom.players.find(function (p) { return p.id === clientId; });
+        google.script.run.withSuccessHandler(function (res) {
+          if (res && res.ok) applyRoomState(res.room, []);
+        }).setRoomReady(clientId, currentRoom.code, !(me && me.ready));
+      });
+      $('wrStartBtn').addEventListener('click', function () {
+        if (!currentRoom) return;
+        google.script.run.withSuccessHandler(function (res) {
+          if (res && res.ok) applyRoomState(res.room, []);
+        }).startRoom(clientId, currentRoom.code);
+      });
+      $('wrLeaveBtn').addEventListener('click', leaveToLobby);
+
+      function sendChatText(txt) {
+        if (!currentRoom || !txt.trim()) return;
+        google.script.run.withSuccessHandler(function (res) {
+          if (res && res.ok) applyRoomState(res.room, []);
+        }).sendRoomChat(clientId, currentRoom.code, playerName, txt.trim());
+      }
+      $('chatForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var t = $('chatInput').value;
+        $('chatInput').value = '';
+        sendChatText(t);
+      });
+      document.querySelectorAll('[data-qm]').forEach(function (btn) {
+        btn.addEventListener('click', function () { sendChatText(btn.getAttribute('data-qm')); });
+      });
+
+      $('startSoloBtn').addEventListener('click', startSoloMode);
+      $('navSolo').addEventListener('click', startSoloMode);
+      $('brandBtn').addEventListener('click', function () { if (currentView === 'solo') leaveToLobby(); });
+      $('navLobby').addEventListener('click', function () { if (currentView === 'solo') leaveToLobby(); });
+      $('arenaLeaveBtn').addEventListener('click', leaveToLobby);
+      $('resLobbyBtn').addEventListener('click', leaveToLobby);
+      $('arenaPauseBtn').addEventListener('click', togglePause);
+      $('resumeBtn').addEventListener('click', togglePause);
+      $('lobbyErrorClose').addEventListener('click', function () { $('lobbyError').classList.add('hidden'); });
+      $('refreshRankBtn').addEventListener('click', loadRanking);
+
+      $('resRetryBtn').addEventListener('click', function () {
+        if (currentView === 'online' && currentRoom) {
+          $('resRetryBtn').disabled = true;
+          $('resRetryBtn').textContent = '相手の応答待ち…';
+          google.script.run.withSuccessHandler(function (res) {
+            if (res && res.ok) applyRoomState(res.room, []);
+          }).requestRematch(clientId, currentRoom.code);
+        } else {
+          startSoloMode();
+        }
+      });
+
+      $('rankSaveBtn').addEventListener('click', function () {
+        if (soloScoreSaved || !HAS_GAS) return;
+        var nm = ($('rankNameInput').value || playerName || '名無し').trim();
+        $('rankSaveBtn').disabled = true;
+        $('rankSaveMsg').textContent = '登録しています…';
+        google.script.run
+          .withSuccessHandler(function (list) {
+            soloScoreSaved = true;
+            $('rankSaveMsg').textContent = 'ランキングに登録しました';
+            renderRanking(list);
+          })
+          .withFailureHandler(function () {
+            $('rankSaveBtn').disabled = false;
+            $('rankSaveMsg').textContent = '登録に失敗しました';
+          })
+          .submitScore(nm, g.stats.score, g.stats.lines, g.stats.level);
+      });
+
+      function togglePause() {
+        if (currentView !== 'solo' || !g.playing) return;
+        g.paused = !g.paused;
+        g.lastGravityAt = performance.now();
+        g.lockTimer = null;
+        $('pauseOverlay').classList.toggle('hidden', !g.paused);
+        $('arenaPauseBtn').textContent = g.paused ? '再開' : '一時停止';
+      }
+
+      /* Settings Modal */
+      function syncSettingsUi() {
+        $('optGhost').checked = settings.showGhost;
+        $('optSound').checked = settings.soundEnabled;
+        $('optVol').value = String(Math.round(settings.volume * 100));
+        $('optVolText').textContent = Math.round(settings.volume * 100) + '%';
+        $('optDas').value = String(settings.das);
+        $('optDasText').textContent = settings.das + 'ms';
+        $('optArr').value = String(settings.arr);
+        $('optArrText').textContent = settings.arr + 'ms';
+        $('soundToggleBtn').textContent = settings.soundEnabled ? '♪' : '✕';
+        lsSet('bd_settings', JSON.stringify(settings));
+      }
+      $('navSettings').addEventListener('click', function () { $('settingsModal').classList.remove('hidden'); });
+      $('mobileSettingsBtn').addEventListener('click', function () { $('settingsModal').classList.remove('hidden'); });
+      $('closeSettingsBtn').addEventListener('click', function () { $('settingsModal').classList.add('hidden'); });
+      $('closeSettingsX').addEventListener('click', function () { $('settingsModal').classList.add('hidden'); });
+      $('soundToggleBtn').addEventListener('click', function () { settings.soundEnabled = !settings.soundEnabled; syncSettingsUi(); });
+      $('optGhost').addEventListener('change', function (e) { settings.showGhost = e.target.checked; syncSettingsUi(); });
+      $('optSound').addEventListener('change', function (e) { settings.soundEnabled = e.target.checked; syncSettingsUi(); });
+      $('optVol').addEventListener('input', function (e) { settings.volume = Number(e.target.value) / 100; syncSettingsUi(); });
+      $('optDas').addEventListener('input', function (e) { settings.das = Number(e.target.value); syncSettingsUi(); });
+      $('optArr').addEventListener('input', function (e) { settings.arr = Number(e.target.value); syncSettingsUi(); });
+
+      /* Keyboard Input (DAS / ARR) */
+      var held = {};
+      var activeDir = null, dasT = null, arrI = null, sdI = null;
+      function stopDir() { clearTimeout(dasT); clearInterval(arrI); dasT = null; arrI = null; }
+      function startDir(d) {
+        stopDir();
+        activeDir = d;
+        var dx = d === 'left' ? -1 : 1;
+        moveH(dx);
+        dasT = setTimeout(function () {
+          if (activeDir === d) arrI = setInterval(function () { moveH(dx); }, Math.max(10, settings.arr));
+        }, Math.max(60, settings.das));
+      }
+      window.addEventListener('keydown', function (e) {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (!g.playing) return;
+        var code = e.code;
+        if (['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Space','KeyZ','KeyX','KeyC','KeyA','ShiftLeft','ShiftRight','KeyP'].indexOf(code) !== -1) {
+          e.preventDefault();
+        }
+        if (e.repeat) return;
+        if (code === 'ArrowLeft') { held.left = true; startDir('left'); }
+        else if (code === 'ArrowRight') { held.right = true; startDir('right'); }
+        else if (code === 'ArrowDown') {
+          softDrop();
+          clearInterval(sdI);
+          sdI = setInterval(softDrop, settings.sdf);
+        }
+        else if (code === 'ArrowUp' || code === 'KeyX') rotatePiece(1);
+        else if (code === 'KeyZ') rotatePiece(-1);
+        else if (code === 'KeyA') rotatePiece(2);
+        else if (code === 'Space') hardDrop();
+        else if (code === 'KeyC' || code === 'ShiftLeft' || code === 'ShiftRight') doHold();
+        else if (code === 'KeyP' || code === 'Escape') togglePause();
+      });
+      window.addEventListener('keyup', function (e) {
+        if (e.code === 'ArrowLeft') {
+          delete held.left;
+          if (activeDir === 'left') { stopDir(); activeDir = null; if (held.right) startDir('right'); }
+        } else if (e.code === 'ArrowRight') {
+          delete held.right;
+          if (activeDir === 'right') { stopDir(); activeDir = null; if (held.left) startDir('left'); }
+        } else if (e.code === 'ArrowDown') {
+          clearInterval(sdI); sdI = null;
+        }
+      });
+      window.addEventListener('blur', function () {
+        held = {}; activeDir = null; stopDir(); clearInterval(sdI); sdI = null;
+      });
+
+      /* Touch Controls */
+      document.querySelectorAll('[data-act]').forEach(function (btn) {
+        btn.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          var a = btn.getAttribute('data-act');
+          if (a === 'left') moveH(-1);
+          else if (a === 'right') moveH(1);
+          else if (a === 'cw') rotatePiece(1);
+          else if (a === 'ccw') rotatePiece(-1);
+          else if (a === 'down') softDrop();
+          else if (a === 'hard') hardDrop();
+          else if (a === 'hold') doHold();
+        });
+      });
+
+      /* Main 60fps Loop */
+      function loop(now) {
+        if (currentView === 'online' || currentView === 'solo') {
+          if (g.playing && !g.paused && g.active) {
+            if (isGrounded()) {
+              if (g.lockTimer === null) g.lockTimer = now;
+              else if (now - g.lockTimer >= LOCK_DELAY_MS) lockActivePiece();
+            } else {
+              g.lockTimer = null;
+              if (now - g.lastGravityAt >= getGravityMs(g.stats.level)) {
+                var cand = { type: g.active.type, x: g.active.x, y: g.active.y + 1, rotation: g.active.rotation };
+                if (isValidPos(g.board, cand)) {
+                  g.active = cand;
+                  g.lastRotate = false;
+                  g.lastGravityAt = now;
+                }
+              }
+            }
+          }
+          var dimmed = g.paused || g.gameOver || (currentView === 'online' && currentRoom && currentRoom.phase !== 'PLAYING');
+          var gy = g.active && settings.showGhost && !dimmed ? getGhostY(g.board, g.active) : null;
+          drawBoard(boardCtx, g.board, g.active, gy, mainW, mainH, false, dimmed, g.flashRows, g.flashTs);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      /* Init */
+      window.addEventListener('resize', resizeBoards);
+      syncSettingsUi();
+      resizeBoards();
+      updateQuickMatchBtn();
+      if (HAS_GAS) {
+        setConnStatus('warn', '接続しています…');
+        loadRanking();
+        if (window.__INITIAL_ROOM_CODE__ && window.__INITIAL_ROOM_CODE__.length >= 3) {
+          doJoinRoom(window.__INITIAL_ROOM_CODE__);
+        } else {
+          pollNow();
+        }
+      } else {
+        setConnStatus('off', 'オフライン（ソロのみ）');
+        renderPublicRooms([]);
+        renderRanking([]);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

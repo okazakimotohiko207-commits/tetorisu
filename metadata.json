@@ -1,0 +1,6 @@
+{
+  "name": "ブロックデュエル",
+  "description": "オンライン対戦対応の本格テトリス。クイックマッチ・ルーム対戦・ソロ練習を楽しめます。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
